@@ -1,0 +1,1056 @@
+﻿<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>中国象棋棋局动画</title>
+<style>
+* { margin:0; padding:0; box-sizing:border-box; }
+
+// Thu Jun 25, 2026.  ©Hong
+body {
+  min-height: 100vh;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding-top: 10px;
+  font-family: 'STKaiti','KaiTi','SimKai',serif;
+  overflow-x: hidden;
+  background: #e2f0f4;
+}
+
+#bg-canvas {
+  position: fixed; top:0; left:0;
+  width:100%; height:100%; z-index:0;
+}
+
+/* ═══════════════ INPUT SCREEN ═══════════════ */
+#input-screen {
+  position: relative;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  padding: 28px 32px 24px;
+  background: rgba(220,240,248,0.82);
+  border-radius: 14px;
+  border: 1px solid rgba(100,170,200,0.5);
+  backdrop-filter: blur(6px);
+  box-shadow: 0 6px 36px rgba(20,60,100,0.18);
+  max-width: 660px;
+  width: 96vw;
+  margin-top: 30px;
+}
+
+#input-screen h1 {
+  color: #1a3a5a;
+  font-size: 20px;
+  letter-spacing: 4px;
+  text-align: center;
+  line-height: 1.5;
+}
+#input-screen .subtitle {
+  color: #4a7a9a;
+  font-size: 12px;
+  letter-spacing: 1px;
+  text-align: center;
+  line-height: 1.7;
+}
+
+#input-screen .format-hint {
+  background: rgba(200,230,245,0.6);
+  border: 1px solid rgba(100,160,200,0.3);
+  border-radius: 7px;
+  padding: 10px 14px;
+  font-size: 11.5px;
+  color: #2a5070;
+  width: 100%;
+  line-height: 1.8;
+}
+#input-screen .format-hint strong { color: #c0392b; }
+#input-screen .format-hint .blk   { color: #4a1818; font-weight: bold; }
+
+textarea#moves-input {
+  width: 100%;
+  height: 200px;
+  font-family: 'Consolas','Courier New','STKaiti',monospace;
+  font-size: 13px;
+  color: #1a2a3a;
+  background: rgba(245,252,255,0.90);
+  border: 1px solid rgba(100,160,200,0.45);
+  border-radius: 7px;
+  padding: 10px 12px;
+  resize: vertical;
+  line-height: 1.7;
+  outline: none;
+  box-shadow: inset 0 1px 4px rgba(20,60,100,0.08);
+}
+textarea#moves-input:focus {
+  border-color: rgba(60,130,180,0.7);
+  box-shadow: inset 0 1px 6px rgba(20,60,100,0.12), 0 0 0 2px rgba(80,160,220,0.15);
+}
+
+#input-error {
+  color: #c0392b;
+  font-size: 12px;
+  min-height: 16px;
+  text-align: center;
+  width: 100%;
+}
+
+.input-btns {
+  display: flex;
+  gap: 12px;
+  width: 100%;
+  justify-content: center;
+}
+
+// Thu Jun 25, 2026.  ©Hong
+button {
+  font-family: inherit;
+  cursor: pointer;
+  border-radius: 7px;
+  border: 1px solid rgba(60,120,160,0.45);
+  font-size: 13px;
+  letter-spacing: 1px;
+  padding: 6px 0;
+  width: 100%;
+  transition: background 0.15s, transform 0.08s, box-shadow 0.15s;
+  box-shadow: 0 1px 4px rgba(30,80,120,0.13);
+  background: linear-gradient(160deg,#e8f4f8 0%,#b8d8e8 100%);
+  color: #1a3a5a;
+}
+button:hover {
+  background: linear-gradient(160deg,#d0eaf6 0%,#90c4dc 100%);
+  box-shadow: 0 2px 8px rgba(30,80,120,0.22);
+  transform: translateY(-1px);
+}
+button:active { transform: translateY(0); }
+
+#btn-start-game {
+  background: linear-gradient(160deg,#d0f0d8 0%,#50b070 100%);
+  color: #0a3a1a;
+  border-color: rgba(40,140,80,0.5);
+  font-size: 15px;
+  padding: 8px 0;
+  max-width: 200px;
+}
+#btn-start-game:hover { background: linear-gradient(160deg,#b8e8c8 0%,#40a060 100%); }
+
+#btn-load-sample {
+  background: linear-gradient(160deg,#f8e8e0 0%,#e0a880 100%);
+  color: #4a1a00;
+  border-color: rgba(160,80,40,0.4);
+  max-width: 200px;
+}
+#btn-load-sample:hover { background: linear-gradient(160deg,#f8d8c8 0%,#d08060 100%); }
+
+/* ═══════════════ GAME SCREEN ═══════════════ */
+#game-screen {
+  display: none;
+  position: relative;
+  z-index: 1;
+  flex-direction: row;
+  align-items: flex-start;
+  gap: 0;
+}
+
+/* LEFT PANEL */
+#left-panel {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  width: 108px;
+  padding: 10px 8px;
+  background: rgba(200,230,240,0.55);
+  border-radius: 10px 0 0 10px;
+  border: 1px solid rgba(100,170,200,0.4);
+  border-right: none;
+  backdrop-filter: blur(4px);
+  box-shadow: -2px 0 12px rgba(30,80,120,0.10);
+  height: calc(547px + 14px);
+  justify-content: flex-start;
+  gap: 0;
+}
+
+#title-left {
+  color: #1a3a5a;
+  font-size: 12px;
+  font-weight: bold;
+  letter-spacing: 2px;
+  text-align: center;
+  line-height: 1.6;
+  margin-bottom: 8px;
+  border-bottom: 1px solid rgba(100,170,200,0.5);
+  padding-bottom: 7px;
+}
+
+.ctrl-group {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  margin-bottom: 7px;
+}
+.ctrl-label {
+  font-size: 10px;
+  color: #4a7a9a;
+  text-align: center;
+  letter-spacing: 1px;
+  margin-bottom: 1px;
+}
+.ctrl-row2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 5px;
+}
+
+// Thu Jun 25, 2026.  ©Hong
+button.btn-pause-active {
+  background: linear-gradient(160deg,#d0f0d8 0%,#70c090 100%);
+  color: #0a3a1a;
+  border-color: rgba(40,140,80,0.5);
+}
+button.btn-nav { font-size:16px; letter-spacing:0; padding:4px 0; }
+button.btn-restart {
+  background: linear-gradient(160deg,#f8e8e0 0%,#e0a880 100%);
+  color: #4a1a00;
+  border-color: rgba(160,80,40,0.4);
+}
+button.btn-restart:hover { background: linear-gradient(160deg,#f8d8c8 0%,#d08060 100%); }
+button.btn-new {
+  background: linear-gradient(160deg,#e0e8f8 0%,#90a8d0 100%);
+  color: #1a2a5a;
+  border-color: rgba(60,80,160,0.4);
+  font-size: 12px;
+}
+
+#status-bar {
+  color: #1a3a5a;
+  font-size: 11px;
+  text-align: center;
+  min-height: 28px;
+  line-height: 1.4;
+  margin-top: 6px;
+  padding: 3px 2px;
+  background: rgba(255,255,255,0.3);
+  border-radius: 4px;
+  border: 1px solid rgba(100,170,200,0.25);
+}
+
+/* CENTER: board */
+#board-section { display:flex; flex-direction:column; align-items:center; }
+#board-wrap {
+  padding: 6px;
+  box-shadow: 0 4px 28px rgba(20,60,100,0.22);
+  backdrop-filter: blur(1px);
+  border: 1px solid rgba(100,170,200,0.3);
+}
+canvas#board { display:block; border-radius:2px; }
+
+/* RIGHT PANEL */
+#move-panel {
+  width: 190px;
+  display: flex;
+  flex-direction: column;
+  padding: 10px 8px;
+  background: rgba(200,230,240,0.55);
+  border-radius: 0 10px 10px 0;
+  border: 1px solid rgba(100,170,200,0.4);
+  border-left: none;
+  backdrop-filter: blur(4px);
+  box-shadow: 2px 0 12px rgba(30,80,120,0.10);
+  height: calc(547px + 14px);
+  justify-content: flex-start;
+  gap: 0;
+}
+#move-panel h3 {
+  color: #1a3a5a;
+  font-size: 14px;
+  text-align: center;
+  letter-spacing: 3px;
+  border-bottom: 1px solid rgba(100,170,200,0.5);
+  padding-bottom: 6px;
+  margin-bottom: 7px;
+}
+#move-list-wrap {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  background: rgba(235,248,255,0.50);
+  border-radius: 5px;
+  border: 1px solid rgba(100,170,200,0.25);
+  padding: 5px 4px;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(100,160,200,0.4) transparent;
+}
+#move-list-wrap::-webkit-scrollbar { width:5px; }
+#move-list-wrap::-webkit-scrollbar-thumb { background:rgba(100,160,200,0.4); border-radius:3px; }
+#move-list-wrap::-webkit-scrollbar-track { background:transparent; }
+#move-list { list-style:none; display:flex; flex-direction:column; gap:1px; }
+#move-list li {
+  display:flex; gap:4px; font-size:12px; padding:2px 3px;
+  border-radius:3px; color:#1a3a5a; line-height:1.65; transition:background 0.15s;
+}
+#move-list li span.num { color:#5a8aaa; min-width:20px; }
+#move-list li span.red { color:#c0392b; font-weight:bold; min-width:56px; }
+#move-list li span.blk { color:#3a1010; font-weight:bold; }
+#move-list li.hi-red { background:rgba(192,57,43,0.13); border-left:2px solid #c0392b; }
+#move-list li.hi-blk { background:rgba(60,10,10,0.09);  border-left:2px solid #8b2020; }
+</style>
+</head>
+<body>
+// Thu Jun 25, 2026.  ©Hong
+
+<!-- SVG background landscape -->
+<svg id="bg-canvas" viewBox="0 0 1400 900" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="gSky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%"   stop-color="#ddf0f6"/>
+      <stop offset="45%"  stop-color="#e4f4ec"/>
+      <stop offset="100%" stop-color="#d0e8dc"/>
+    </linearGradient>
+    <linearGradient id="gWater" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%"   stop-color="#7ab8c8" stop-opacity="0.5"/>
+      <stop offset="100%" stop-color="#5090a8" stop-opacity="0.3"/>
+    </linearGradient>
+    <filter id="f1"><feGaussianBlur stdDeviation="4"/></filter>
+    <filter id="f2"><feGaussianBlur stdDeviation="8"/></filter>
+    <filter id="f3"><feGaussianBlur stdDeviation="14"/></filter>
+    <filter id="f4"><feGaussianBlur stdDeviation="2"/></filter>
+  </defs>
+  <rect width="1400" height="900" fill="url(#gSky)"/>
+  <g opacity="0.07" filter="url(#f3)" fill="#2a6878">
+    <path d="M0,380 Q120,200 280,270 Q420,170 580,240 Q700,180 860,230 Q1000,170 1160,210 Q1280,185 1400,200 L1400,480 L0,480Z"/>
+  </g>
+  <g opacity="0.10" filter="url(#f2)" fill="#1e5868">
+    <path d="M0,460 Q90,310 200,370 Q340,270 480,340 Q600,285 740,345 Q870,280 1020,345 Q1160,290 1300,330 Q1370,310 1400,320 L1400,550 L0,550Z"/>
+  </g>
+  <g opacity="0.11" filter="url(#f1)" fill="#2a7060">
+    <path d="M-30,540 Q60,420 180,465 Q300,385 430,440 Q540,395 670,450 Q790,395 920,450 Q1040,400 1180,455 Q1290,415 1400,440 L1400,620 L-30,620Z"/>
+  </g>
+  <g opacity="0.13" filter="url(#f1)" fill="#1a4848">
+    <path d="M-20,650 Q70,570 200,610 Q330,545 460,590 L460,900 L-20,900Z"/>
+    <path d="M900,640 Q1020,560 1170,610 Q1280,570 1400,590 L1400,900 L900,900Z"/>
+  </g>
+  <g opacity="0.16" fill="url(#gWater)">
+    <path d="M0,760 Q200,735 420,758 Q640,780 860,755 Q1080,732 1300,755 Q1360,760 1400,758 L1400,900 L0,900Z"/>
+  </g>
+  <g opacity="0.08" stroke="#5090a8" stroke-width="1.2" fill="none" filter="url(#f4)">
+    <path d="M80,790 Q250,780 420,792 Q600,804 780,790"/>
+    <path d="M200,815 Q420,804 640,816 Q820,826 1000,812"/>
+  </g>
+  <g opacity="0.10" fill="#1a4030" filter="url(#f4)">
+    <polygon points="55,650 72,565 89,650"/><polygon points="60,608 72,538 84,608"/>
+    <polygon points="95,665 115,570 135,665"/><polygon points="100,618 115,545 130,618"/>
+    <rect x="70" y="648" width="4" height="20" fill="#2a3020"/>
+    <rect x="112" y="662" width="5" height="22" fill="#2a3020"/>
+  </g>
+  <g opacity="0.10" fill="#1a4030" filter="url(#f4)">
+    <polygon points="1255,640 1273,552 1291,640"/><polygon points="1260,594 1273,525 1286,594"/>
+    <polygon points="1300,658 1322,560 1344,658"/><polygon points="1306,610 1322,540 1338,610"/>
+    <rect x="1271" y="638" width="4" height="22" fill="#2a3020"/>
+    <rect x="1319" y="655" width="5" height="22" fill="#2a3020"/>
+  </g>
+  <g opacity="0.13" fill="white" filter="url(#f2)">
+    <ellipse cx="350" cy="430" rx="280" ry="22"/>
+    <ellipse cx="900" cy="400" rx="240" ry="16"/>
+    <ellipse cx="620" cy="510" rx="320" ry="24"/>
+  </g>
+  <circle cx="130" cy="95" r="50" fill="#dff0f8" opacity="0.15" filter="url(#f2)"/>
+  <circle cx="130" cy="95" r="38" fill="#eef8ff" opacity="0.10"/>
+  <g opacity="0.09" stroke="#1a4048" stroke-width="1.5" fill="none">
+    <path d="M420,120 Q425,115 430,120"/><path d="M438,113 Q443,108 448,113"/><path d="M460,125 Q465,119 470,125"/>
+  </g>
+  <rect x="1330" y="820" width="48" height="48" rx="3" fill="#c0392b" opacity="0.20"/>
+  <text x="1354" y="851" text-anchor="middle" font-size="20" fill="#c0392b" opacity="0.45" font-family="STKaiti,serif">弈</text>
+</svg>
+
+<!-- ══════════ INPUT SCREEN ══════════ -->
+<div id="input-screen">
+  <h1>中国象棋棋局动画</h1>
+  <div class="subtitle">请输入棋谱，每行一个回合，红方与黑方走法用空格隔开<br>支持中文数字（红方）和阿拉伯数字（黑方）记谱格式</div>
+
+  <div class="format-hint">
+    <strong>格式说明：</strong>每行 =「<strong>红方走法　黑方走法</strong>」，例如：<br>
+    &nbsp;&nbsp;<strong>炮二平五</strong> &nbsp;<span class="blk">炮2平5</span><br>
+    &nbsp;&nbsp;<strong>前车进一</strong> &nbsp;<span class="blk">车2进4</span>（前/后/中 前缀用于区分同列同类棋子）<br>
+    最后一行如只有红方走法，黑方留空即可。<br>
+    棋子：车 马 象/相 士/仕 将/帅 炮 卒/兵 &nbsp;｜&nbsp; 动作：平 进 退 &nbsp;｜&nbsp; 前缀：前 后 中
+  </div>
+
+  <textarea id="moves-input" placeholder="在此粘贴或输入棋谱，每行一个回合…&#10;例如：&#10;炮二平五 炮2平5&#10;马二进三 马8进7&#10;车一平二 车9平8"></textarea>
+
+  <div id="input-error"></div>
+
+  <div class="input-btns">
+    <button id="btn-load-sample">载入示例棋谱</button>
+    <button id="btn-start-game">▶ 开始动画</button>
+  </div>
+</div>
+
+<!-- ══════════ GAME SCREEN ══════════ -->
+<div id="game-screen">
+  <!-- LEFT -->
+  <div id="left-panel">
+    <div id="title-left"></div>
+
+    <div class="ctrl-group">
+      <div class="ctrl-label">播放控制</div>
+      <button id="btn-pause">⏸ 暂停</button>
+      <div class="ctrl-row2">
+        <button id="btn-slow">◀ 慢</button>
+        <button id="btn-fast">快 ▶</button>
+      </div>
+      <button class="btn-restart" id="btn-restart">↺ 重播</button>
+    </div>
+
+    <div class="ctrl-group">
+      <div class="ctrl-label">逐步浏览</div>
+      <div class="ctrl-row2">
+        <button class="btn-nav" id="btn-prev">◀◀</button>
+        <button class="btn-nav" id="btn-next">▶▶</button>
+      </div>
+    </div>
+
+    <div class="ctrl-group">
+      <div class="ctrl-label">背景音乐</div>
+      <button id="btn-music">🔊 播放音乐</button>
+    </div>
+
+    <div class="ctrl-group">
+      <button class="btn-new" id="btn-new">✎ 新棋谱</button>
+    </div>
+
+    <div id="status-bar">—</div>
+  </div>
+
+  <!-- CENTER -->
+  <div id="board-section">
+    <div id="board-wrap">
+      <canvas id="board" width="492" height="547"></canvas>
+    </div>
+  </div>
+
+  <!-- RIGHT -->
+  <div id="move-panel">
+    <h3>棋　谱</h3>
+    <div id="move-list-wrap">
+      <ul id="move-list"></ul>
+    </div>
+  </div>
+</div>
+
+<script>
+// ═══════════════════════════════════════════════════════════════
+//  SAMPLE GAME  (胡荣华 vs 徐乃基 1987)
+// ═══════════════════════════════════════════════════════════════
+const SAMPLE_MOVES =
+`炮二平五 炮2平5
+马二进三 马8进7
+车一平二 车9平8
+车二进六 炮8平9
+车二平三 车8进2
+车九进一 马2进3
+炮八进二 车1平2
+炮八平七 马3退5
+马八进九 炮9退1
+车九平四 炮9平7
+车三平四 炮5进4
+马三进五 马5进6
+马五进六 马6退5
+马六进四 车8退1
+车四平八 车2平1
+炮七平九 象3进1
+车八平二 车8平9
+炮九平一 象7进9
+车二进六 炮7进5
+车二平三 炮7平5
+炮五进四 马5进6
+车三平五 车9平5
+炮一进三 炮5退4
+相三进五 马6退7
+炮一平二 马7进9
+兵七进一 车1平2
+马九进七 车2进4
+马七进五 象1退3
+炮二平三 马9退7
+马五进四 车2平6
+马四进三 车6退3
+马三退一`;
+
+// ═══════════════════════════════════════════════════════════════
+//  PARSE INPUT
+// ═══════════════════════════════════════════════════════════════
+// Thu Jun 25, 2026.  ©Hong
+function parseMoveInput(text) {
+  const lines = text.trim().split('\n').filter(l => l.trim());
+  const result = [];
+  const errors = [];
+  const validPieces  = new Set(['车','马','象','相','士','仕','将','帅','炮','卒','兵']);
+  const validPrefix  = new Set(['前','后','中']);   // 前车进一, 后炮平五, 中炮…
+  const validActions = new Set(['平','进','退']);
+
+  const normalize = s => Array.from(s).filter(c => { const cp = c.codePointAt(0); return cp > 0x2F && cp !== 0xFEFF && cp !== 0x200B && cp !== 0x200C && cp !== 0x200D && cp !== 0x00A0 && cp !== 0x3000 && cp > 0x20; }).join('');
+  lines.forEach((line, i) => {
+    const parts = line.trim().split(/\s+/);
+    const red   = normalize(parts[0] || '');
+    const black = normalize(parts[1] || '');
+
+    function checkMove(m, side) {
+      if (!m) return true;
+      // already normalized; norm is alias
+      const norm = m.replace(/[\s​‌‍﻿ 　]/g,'');
+      // Accept 4-char standard  OR  5-char with 前/后/中 prefix
+      const hasPrefix = validPrefix.has(norm[0]);
+      const piece     = hasPrefix ? norm[1] : norm[0];
+      const action    = hasPrefix ? norm[3] : norm[2];
+      const expectedLen = hasPrefix ? 5 : 4;
+      if (norm.length !== expectedLen) {
+        errors.push(`第${i+1}行 ${side}「${m}」长度须为${expectedLen}字（含前/后前缀）`);
+        return false;
+      }
+      if (!validPieces.has(piece)) {
+        errors.push(`第${i+1}行 ${side}「${m}」棋子「${piece}」不认识`);
+        return false;
+      }
+      if (!validActions.has(action)) {
+        errors.push(`第${i+1}行 ${side}「${m}」动作「${action}」须为平/进/退`);
+        return false;
+      }
+      return true;
+    }
+    if (!red) { errors.push(`第${i+1}行：红方走法不能为空`); return; }
+    if (checkMove(red,'红') && checkMove(black,'黑')) {
+      result.push([red, black]);
+    }
+  });
+  return { moves: result, errors };
+}
+
+// ═══════════════════════════════════════════════════════════════
+//  BOARD & PIECES
+// ═══════════════════════════════════════════════════════════════
+const CELL    = 492 / 9;
+const BOARD_W = 492;
+const BOARD_H = Math.round(CELL * 10);
+const OX      = CELL / 2;
+const OY      = CELL / 2;
+const PIECE_R = Math.round(CELL * 0.42);
+
+const canvas  = document.getElementById('board');
+canvas.width  = BOARD_W;
+canvas.height = BOARD_H;
+const ctx     = canvas.getContext('2d');
+
+function colToX(c) { return OX + c * CELL; }
+function rowToY(r) { return OY + r * CELL; }
+
+function makeInitialPieces() {
+  const p = []; let id = 0;
+  [{t:'车',c:0},{t:'马',c:1},{t:'象',c:2},{t:'士',c:3},{t:'将',c:4},
+   {t:'士',c:5},{t:'象',c:6},{t:'马',c:7},{t:'车',c:8}]
+    .forEach(({t,c}) => p.push({type:t,color:'black',col:c,row:0,id:id++}));
+  p.push({type:'炮',color:'black',col:1,row:2,id:id++});
+  p.push({type:'炮',color:'black',col:7,row:2,id:id++});
+  for(let c=0;c<9;c+=2) p.push({type:'卒',color:'black',col:c,row:3,id:id++});
+  [{t:'车',c:0},{t:'马',c:1},{t:'相',c:2},{t:'仕',c:3},{t:'帅',c:4},
+   {t:'仕',c:5},{t:'相',c:6},{t:'马',c:7},{t:'车',c:8}]
+    .forEach(({t,c}) => p.push({type:t,color:'red',col:c,row:9,id:id++}));
+  p.push({type:'炮',color:'red',col:1,row:7,id:id++});
+  p.push({type:'炮',color:'red',col:7,row:7,id:id++});
+  for(let c=0;c<9;c+=2) p.push({type:'兵',color:'red',col:c,row:6,id:id++});
+  return p;
+}
+
+function applyMove(pieces, moveText, color) {
+  const isRed = color === 'red';
+  const RN = {'一':1,'二':2,'三':3,'四':4,'五':5,'六':6,'七':7,'八':8,'九':9};
+  const toNum = ch => RN[ch] || parseInt(ch);
+  const toCol = n   => isRed ? 9-n : n-1;
+
+  // ── Detect 前/后/中 prefix (e.g. "前车进一" → prefix='前', piece='车') ──
+  moveText = moveText.replace(/[\s​‌‍﻿ 　]/g,'');
+  const PREFIXES = new Set(['前','后','中']);
+  const hasPrefix = PREFIXES.has(moveText[0]);
+  const prefix  = hasPrefix ? moveText[0] : null;   // '前'|'后'|'中'|null
+  const piece   = hasPrefix ? moveText[1] : moveText[0];
+  const srcCh   = hasPrefix ? moveText[2] : moveText[1]; // col digit or action start
+  const action  = hasPrefix ? moveText[3] : moveText[2];
+  const tgtCh   = hasPrefix ? moveText[4] : moveText[3];
+
+  const tgtNum  = toNum(tgtCh);
+
+  // For prefixed moves srcCh is actually the action char — there's no col number.
+  // Without prefix, srcCh is the column number.
+  const srcNum  = hasPrefix ? null : toNum(srcCh);
+  const srcCol  = hasPrefix ? null : toCol(srcNum);
+
+// Thu Jun 25, 2026.  ©Hong
+  // All same-color same-type pieces
+  let pool = pieces.filter(p => p.color===color && p.type===piece);
+
+  let candidates;
+  if (hasPrefix) {
+    // 前/后/中: select from all pieces of this type, sorted by row
+    // "前" = closer to opponent = smaller row for red (top), larger row for black (bottom)
+    // For red: front = smaller row number; for black: front = larger row number
+    const sorted = [...pool].sort((a,b) => isRed ? a.row-b.row : b.row-a.row);
+    if (prefix === '前')      candidates = [sorted[0]];
+    else if (prefix === '后') candidates = [sorted[sorted.length-1]];
+    else                       candidates = [sorted[Math.floor(sorted.length/2)]]; // 中
+  } else {
+    candidates = pool.filter(p => p.col===srcCol);
+    if (candidates.length === 0) candidates = pool;
+  }
+
+  let mover, newCol, newRow;
+
+  if (action === '平') {
+    newCol = toCol(tgtNum);
+    mover  = candidates[0];
+    newRow = mover.row;
+  } else if (action === '进') {
+    if (piece==='马') {
+      newCol = toCol(tgtNum); mover = candidates[0];
+      const dc = Math.abs(mover.col-newCol);
+      newRow = isRed ? mover.row-(dc===1?2:1) : mover.row+(dc===1?2:1);
+    } else if (piece==='象'||piece==='相') {
+      newCol=toCol(tgtNum); mover=candidates[0];
+      newRow=isRed?mover.row-2:mover.row+2;
+    } else if (piece==='士'||piece==='仕') {
+      newCol=toCol(tgtNum); mover=candidates[0];
+      newRow=isRed?mover.row-1:mover.row+1;
+    } else {
+      if(!hasPrefix && candidates.length>1) candidates.sort((a,b)=>isRed?a.row-b.row:b.row-a.row);
+      mover=candidates[0]; newCol=mover.col;
+      newRow=isRed?mover.row-tgtNum:mover.row+tgtNum;
+    }
+  } else { // 退
+    if (piece==='马') {
+      newCol=toCol(tgtNum); mover=candidates[0];
+      const dc=Math.abs(mover.col-newCol);
+      newRow=isRed?mover.row+(dc===1?2:1):mover.row-(dc===1?2:1);
+    } else if (piece==='象'||piece==='相') {
+      newCol=toCol(tgtNum); mover=candidates[0];
+      newRow=isRed?mover.row+2:mover.row-2;
+    } else if (piece==='士'||piece==='仕') {
+      newCol=toCol(tgtNum); mover=candidates[0];
+      newRow=isRed?mover.row+1:mover.row-1;
+    } else {
+      if(!hasPrefix && candidates.length>1) candidates.sort((a,b)=>isRed?b.row-a.row:a.row-b.row);
+      mover=candidates[0]; newCol=mover.col;
+      newRow=isRed?mover.row+tgtNum:mover.row-tgtNum;
+    }
+  }
+
+  if (!mover) { console.warn('Move not found:',moveText,color); return {newPieces:pieces,moved:null,captured:null}; }
+  const captured = pieces.find(p=>p.col===newCol&&p.row===newRow&&p.color!==color)||null;
+  const newPieces = pieces
+    .filter(p=>!(p.col===newCol&&p.row===newRow&&p.color!==color))
+    .map(p=>p.id===mover.id?{...p,col:newCol,row:newRow}:p);
+  return { newPieces, moved:{...mover,col:newCol,row:newRow,fromCol:mover.col,fromRow:mover.row}, captured };
+}
+
+// build board states from parsed move list
+let boardStates = [];
+function buildBoardStates(movesText) {
+  boardStates = [];
+  let ps = makeInitialPieces();
+  boardStates.push({pieces:ps.map(p=>({...p})),moved:null,captured:null});
+  for (let i=0; i<movesText.length; i++) {
+    const [rm,bm] = movesText[i];
+    const r = applyMove(ps,rm,'red');
+    ps = r.newPieces;
+    boardStates.push({pieces:ps.map(p=>({...p})),moved:r.moved,captured:r.captured,moveText:rm,side:'red',moveIdx:i});
+    if (bm) {
+      const b = applyMove(ps,bm,'black');
+      ps = b.newPieces;
+      boardStates.push({pieces:ps.map(p=>({...p})),moved:b.moved,captured:b.captured,moveText:bm,side:'black',moveIdx:i});
+    }
+  }
+}
+
+// ═══════════════════════════════════════════════════════════════
+//  DRAWING
+// ═══════════════════════════════════════════════════════════════
+// Thu Jun 25, 2026.  ©Hong
+function drawBoard() {
+  const bg = ctx.createLinearGradient(0,0,BOARD_W,BOARD_H);
+  bg.addColorStop(0,'#f5d98e'); bg.addColorStop(0.5,'#e8c870'); bg.addColorStop(1,'#d4b050');
+  ctx.fillStyle = bg; ctx.fillRect(0,0,BOARD_W,BOARD_H);
+
+  ctx.strokeStyle='#5a2d00'; ctx.lineWidth=3;
+  ctx.strokeRect(OX-CELL*0.46,OY-CELL*0.46,CELL*8+CELL*0.92,CELL*9+CELL*0.92);
+  ctx.strokeStyle='#7a4a10'; ctx.lineWidth=1.2;
+  ctx.strokeRect(OX-CELL*0.40,OY-CELL*0.40,CELL*8+CELL*0.80,CELL*9+CELL*0.80);
+
+  ctx.strokeStyle='#5a2d00'; ctx.lineWidth=0.9;
+  for(let r=0;r<10;r++){ctx.beginPath();ctx.moveTo(colToX(0),rowToY(r));ctx.lineTo(colToX(8),rowToY(r));ctx.stroke();}
+  for(let c=0;c<9;c++){
+    if(c===0||c===8){ctx.beginPath();ctx.moveTo(colToX(c),rowToY(0));ctx.lineTo(colToX(c),rowToY(9));ctx.stroke();}
+    else{
+      ctx.beginPath();ctx.moveTo(colToX(c),rowToY(0));ctx.lineTo(colToX(c),rowToY(4));ctx.stroke();
+      ctx.beginPath();ctx.moveTo(colToX(c),rowToY(5));ctx.lineTo(colToX(c),rowToY(9));ctx.stroke();
+    }
+  }
+
+  ctx.font=`bold ${Math.round(CELL*0.28)}px STKaiti,KaiTi,serif`;
+  ctx.fillStyle='#5a2d00'; ctx.textAlign='center'; ctx.textBaseline='middle';
+  ctx.fillText('楚　　　　河',colToX(2.3),rowToY(4.5));
+  ctx.fillText('汉　　　　界',colToX(5.7),rowToY(4.5));
+
+  ctx.strokeStyle='#5a2d00'; ctx.lineWidth=0.9;
+  [[3,0,5,2],[5,0,3,2],[3,7,5,9],[5,7,3,9]].forEach(([c1,r1,c2,r2])=>{
+    ctx.beginPath();ctx.moveTo(colToX(c1),rowToY(r1));ctx.lineTo(colToX(c2),rowToY(r2));ctx.stroke();
+  });
+
+  function mark(col,row){
+    const x=colToX(col),y=rowToY(row),s=Math.round(CELL*0.09);
+    ctx.strokeStyle='#5a2d00';ctx.lineWidth=1.1;
+    const dirs=[];
+    if(col>0)dirs.push([-1,-1],[-1,1]);if(col<8)dirs.push([1,-1],[1,1]);
+    dirs.forEach(([dx,dy])=>{
+      ctx.beginPath();ctx.moveTo(x+dx*2,y+dy*s);ctx.lineTo(x+dx*s,y+dy*s);ctx.lineTo(x+dx*s,y+dy*2);ctx.stroke();
+    });
+  }
+  [1,7].forEach(c=>{mark(c,2);mark(c,7);});
+  for(let c=0;c<9;c+=2){mark(c,3);mark(c,6);}
+}
+
+function drawPieceAt(type,color,px,py,highlight){
+  const isRed=color==='red', R=PIECE_R;
+  ctx.save();
+  // soft shadow
+  ctx.beginPath();ctx.arc(px+1.5,py+1.5,R,0,Math.PI*2);
+  ctx.fillStyle='rgba(0,0,0,0.13)';ctx.fill();
+
+  if(isRed){
+    const g=ctx.createRadialGradient(px-R*0.35,py-R*0.35,R*0.05,px,py,R);
+    g.addColorStop(0,'#fffaf0');g.addColorStop(0.45,'#f5e0a0');g.addColorStop(0.78,'#e0b050');g.addColorStop(1,'#9a4a08');
+    ctx.beginPath();ctx.arc(px,py,R,0,Math.PI*2);ctx.fillStyle=g;ctx.fill();
+    ctx.beginPath();ctx.arc(px,py,R,0,Math.PI*2);ctx.strokeStyle='#7a3000';ctx.lineWidth=1.8;ctx.stroke();
+    ctx.beginPath();ctx.arc(px,py,R*0.78,0,Math.PI*2);ctx.strokeStyle='rgba(140,60,0,0.65)';ctx.lineWidth=1.2;ctx.stroke();
+    ctx.beginPath();ctx.arc(px-R*0.28,py-R*0.28,R*0.22,0,Math.PI*2);ctx.fillStyle='rgba(255,255,255,0.35)';ctx.fill();
+    ctx.font=`bold ${Math.round(R*1.15)}px STKaiti,KaiTi,SimHei,serif`;
+    ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle='#6b1800';ctx.fillText(type,px,py+1);
+  } else {
+    // Deep rosewood disc with gold rim, cream character + black stroke outline
+    const g=ctx.createRadialGradient(px-R*0.30,py-R*0.32,R*0.04,px,py,R);
+    g.addColorStop(0,'#7a5050');g.addColorStop(0.38,'#4a2828');g.addColorStop(0.72,'#2e1010');g.addColorStop(1,'#180808');
+    ctx.beginPath();ctx.arc(px,py,R,0,Math.PI*2);ctx.fillStyle=g;ctx.fill();
+    ctx.beginPath();ctx.arc(px,py,R,0,Math.PI*2);ctx.strokeStyle='#c8a040';ctx.lineWidth=2.2;ctx.stroke();
+    ctx.beginPath();ctx.arc(px,py,R*0.79,0,Math.PI*2);ctx.strokeStyle='rgba(200,160,50,0.75)';ctx.lineWidth=1.3;ctx.stroke();
+    ctx.beginPath();ctx.arc(px-R*0.26,py-R*0.26,R*0.20,0,Math.PI*2);ctx.fillStyle='rgba(255,220,180,0.22)';ctx.fill();
+    ctx.font=`bold ${Math.round(R*1.16)}px STKaiti,KaiTi,SimHei,serif`;
+    ctx.textAlign='center';ctx.textBaseline='middle';
+    ctx.lineWidth=3.8;ctx.strokeStyle='rgba(8,0,0,0.95)';ctx.lineJoin='round';
+    ctx.strokeText(type,px,py+1);
+    ctx.fillStyle='#fff5d0';ctx.fillText(type,px,py+1);
+  }
+
+  if(highlight){
+    ctx.beginPath();ctx.arc(px,py,R+4,0,Math.PI*2);
+    ctx.strokeStyle=highlight==='gold'?'rgba(255,210,0,0.90)':'rgba(80,220,120,0.85)';
+    ctx.lineWidth=2.8;ctx.stroke();
+  }
+  ctx.restore();
+}
+
+function drawPiece(p,hl){ drawPieceAt(p.type,p.color,colToX(p.col),rowToY(p.row),hl); }
+
+function renderState(state,animT){
+  ctx.clearRect(0,0,BOARD_W,BOARD_H); drawBoard();
+  if(!state.moved||animT>=1){
+    for(const p of state.pieces) drawPiece(p,(state.moved&&p.id===state.moved.id)?'gold':null);
+    return;
+  }
+  const mv=state.moved;
+  const ease=animT<0.5?2*animT*animT:-1+(4-2*animT)*animT;
+  const fx=colToX(mv.fromCol),fy=rowToY(mv.fromRow),tx=colToX(mv.col),ty=rowToY(mv.row);
+  for(const p of state.pieces){if(p.id!==mv.id) drawPiece(p,null);}
+  drawPieceAt(mv.type,mv.color,fx+(tx-fx)*ease,fy+(ty-fy)*ease,'gold');
+}
+
+// ═══════════════════════════════════════════════════════════════
+//  MOVE LIST UI
+// ═══════════════════════════════════════════════════════════════
+let MOVES_TEXT = [];
+
+function buildMoveList(){
+  const el=document.getElementById('move-list'); el.innerHTML='';
+  MOVES_TEXT.forEach(([r,b],i)=>{
+    const li=document.createElement('li'); li.id=`mlr-${i}`;
+    li.innerHTML=`<span class="num">${i+1}.</span><span class="red">${r}</span><span class="blk">${b||''}</span>`;
+    el.appendChild(li);
+  });
+}
+
+function highlightMove(stateIdx){
+  document.querySelectorAll('#move-list li').forEach(li=>li.classList.remove('hi-red','hi-blk'));
+  if(stateIdx===0) return;
+  const idx=stateIdx-1, row=Math.floor(idx/2), side=idx%2===0?'hi-red':'hi-blk';
+  const li=document.getElementById(`mlr-${row}`);
+  if(li){li.classList.add(side);li.scrollIntoView({block:'nearest',behavior:'smooth'});}
+}
+
+// ═══════════════════════════════════════════════════════════════
+//  PLAYBACK ENGINE
+// ═══════════════════════════════════════════════════════════════
+let currentIdx=0, paused=false, speed=1;
+const BASE_WAIT=1700, BASE_ANIM=580;
+let animRafId=null, autoTimer=null;
+
+function setStatus(t){ document.getElementById('status-bar').textContent=t; }
+function stateLabel(idx){
+  if(idx===0) return '开局布阵';
+  const s=boardStates[idx];
+  return `第${s.moveIdx+1}回合 ${s.side==='red'?'红':'黑'}：${s.moveText}`;
+}
+
+function cancelAll(){
+  if(autoTimer){clearTimeout(autoTimer);autoTimer=null;}
+  if(animRafId){cancelAnimationFrame(animRafId);animRafId=null;}
+}
+
+function animateTo(toIdx,onDone){
+  cancelAll();
+  const state=boardStates[toIdx], dur=BASE_ANIM/speed, t0=performance.now();
+  function frame(now){
+    const t=Math.min((now-t0)/dur,1); renderState(state,t);
+    if(t<1){animRafId=requestAnimationFrame(frame);}
+    else{animRafId=null;renderState(state,1);onDone();}
+  }
+  animRafId=requestAnimationFrame(frame);
+}
+
+function showImmediate(idx){
+  cancelAll(); renderState(boardStates[idx],1); highlightMove(idx);
+  setStatus(stateLabel(idx));
+}
+
+function scheduleNext(){
+  if(paused||currentIdx>=boardStates.length-1) return;
+  autoTimer=setTimeout(playNext,BASE_WAIT/speed);
+}
+
+function playNext(){
+  if(paused||currentIdx>=boardStates.length-1) return;
+  const toIdx=currentIdx+1, state=boardStates[toIdx];
+  highlightMove(toIdx); if(state.moveText) speak(state.moveText); setStatus(stateLabel(toIdx));
+  animateTo(toIdx,()=>{
+    currentIdx=toIdx;
+    if(currentIdx>=boardStates.length-1) setStatus('对局结束');
+    else scheduleNext();
+  });
+}
+// Thu Jun 25, 2026.  ©Hong
+
+// ═══════════════════════════════════════════════════════════════
+//  SPEECH
+// ═══════════════════════════════════════════════════════════════
+let voiceList=[];
+function loadVoices(){ voiceList=window.speechSynthesis?window.speechSynthesis.getVoices():[]; }
+if(window.speechSynthesis){ loadVoices(); window.speechSynthesis.addEventListener('voiceschanged',loadVoices); }
+
+function speak(text){
+  if(!window.speechSynthesis) return;
+  window.speechSynthesis.cancel();
+  const utt=new SpeechSynthesisUtterance(text);
+  utt.lang='zh-CN'; utt.rate=0.95; utt.pitch=1.1;
+  const zhV=voiceList.filter(v=>v.lang.startsWith('zh'));
+  const fem=zhV.find(v=>/female|xiaoxiao|xiaoyi|晓晓|晓伊|云希|huihui/i.test(v.name))||zhV[0];
+  if(fem) utt.voice=fem;
+  window.speechSynthesis.speak(utt);
+}
+
+// ═══════════════════════════════════════════════════════════════
+//  BACKGROUND MUSIC  (guzheng-style Web Audio synthesis)
+// ═══════════════════════════════════════════════════════════════
+const MUSIC_NOTES = [
+  [293.7,0.55,0.05],[329.6,0.30,0.05],[369.9,0.30,0.05],[440.0,0.55,0.10],
+  [493.9,0.30,0.05],[554.4,0.30,0.05],[587.3,0.55,0.10],[493.9,0.30,0.05],
+  [440.0,0.30,0.05],[369.9,0.55,0.10],[329.6,0.30,0.05],[293.7,0.30,0.05],
+  [246.9,0.55,0.10],[293.7,0.30,0.05],[329.6,0.30,0.05],[369.9,0.55,0.10],
+  [440.0,0.40,0.05],[493.9,0.40,0.05],[554.4,0.40,0.05],[587.3,0.70,0.15],
+  [554.4,0.30,0.05],[493.9,0.30,0.05],[440.0,0.55,0.10],[369.9,0.30,0.05],
+  [329.6,0.30,0.05],[293.7,0.80,0.20],[369.9,0.30,0.05],[440.0,0.30,0.05],
+  [493.9,0.55,0.10],[554.4,0.30,0.05],[587.3,0.30,0.05],[659.3,0.55,0.10],
+  [587.3,0.30,0.05],[554.4,0.30,0.05],[493.9,0.55,0.10],[440.0,0.30,0.05],
+  [369.9,0.30,0.05],[329.6,0.55,0.10],[293.7,0.30,0.05],[246.9,0.80,0.30],
+];
+
+let musicAC=null, musicGain=null, musicPlaying=false;
+
+function startMusic(){
+  if(musicPlaying) return;
+  if(!musicAC){
+    try { musicAC=new(window.AudioContext||window.webkitAudioContext)(); } catch(e){ return; }
+    musicGain=musicAC.createGain();
+    musicGain.gain.value=0.10;
+    musicGain.connect(musicAC.destination);
+  }
+  if(musicAC.state==='suspended') musicAC.resume();
+  musicPlaying=true;
+  startMusicLoop(musicAC.currentTime+0.1);
+  document.getElementById('btn-music').textContent='🔇 停止音乐';
+}
+
+function stopMusic(){
+  if(!musicPlaying) return;
+  musicPlaying=false;
+  if(musicGain){
+    musicGain.gain.cancelScheduledValues(musicAC.currentTime);
+    musicGain.gain.linearRampToValueAtTime(0, musicAC.currentTime+0.4);
+  }
+  document.getElementById('btn-music').textContent='🔊 播放音乐';
+}
+
+function scheduleLoop(startAt){
+  let t=startAt;
+  for(const [freq,dur,gap] of MUSIC_NOTES){
+    const osc=musicAC.createOscillator(), g=musicAC.createGain();
+    osc.type='triangle'; osc.frequency.value=freq;
+    const lfo=musicAC.createOscillator(), lfog=musicAC.createGain();
+    lfo.frequency.value=5.5; lfog.gain.value=freq*0.004;
+    lfo.connect(lfog); lfog.connect(osc.frequency);
+    lfo.start(t); lfo.stop(t+dur);
+    g.gain.setValueAtTime(0,t);
+    g.gain.linearRampToValueAtTime(0.9,t+0.015);
+    g.gain.exponentialRampToValueAtTime(0.3,t+dur*0.4);
+    g.gain.exponentialRampToValueAtTime(0.001,t+dur);
+    osc.connect(g); g.connect(musicGain); osc.start(t); osc.stop(t+dur+0.01);
+    t+=dur+gap;
+  }
+  return t-startAt;
+}
+
+function startMusicLoop(at){
+  if(!musicPlaying) return;
+  const dur=scheduleLoop(at);
+  setTimeout(()=>startMusicLoop(musicAC.currentTime+0.05),(dur-0.5)*1000);
+}
+
+// ═══════════════════════════════════════════════════════════════
+//  INPUT SCREEN LOGIC
+// ═══════════════════════════════════════════════════════════════
+// Thu Jun 25, 2026.  ©Hong
+document.getElementById('btn-load-sample').addEventListener('click',()=>{
+  document.getElementById('moves-input').value = SAMPLE_MOVES;
+  document.getElementById('input-error').textContent = '';
+});
+
+document.getElementById('btn-start-game').addEventListener('click',()=>{
+  const raw = document.getElementById('moves-input').value;
+  if(!raw.trim()){
+    document.getElementById('input-error').textContent='请先输入棋谱，或点击「载入示例棋谱」。';
+    return;
+  }
+  const {moves,errors} = parseMoveInput(raw);
+  if(errors.length>0){
+    document.getElementById('input-error').textContent = errors.slice(0,3).join(' | ');
+    return;
+  }
+  if(moves.length===0){
+    document.getElementById('input-error').textContent='未能解析到有效走法，请检查格式。';
+    return;
+  }
+  launchGame(moves, raw.trim().split('\n')[0]||'中国象棋棋局');
+});
+
+function launchGame(moves, titleHint){
+  MOVES_TEXT = moves;
+  buildBoardStates(MOVES_TEXT);
+  buildMoveList();
+
+  // Update title
+  document.getElementById('title-left').innerHTML =
+    `<span style="font-size:11px;line-height:1.7;letter-spacing:1px">${
+      titleHint.length>10 ? '中国象棋' : titleHint
+    }</span>`;
+
+  // Switch screens
+  document.getElementById('input-screen').style.display='none';
+  const gs=document.getElementById('game-screen');
+  gs.style.display='flex';
+
+  // Start playback
+  currentIdx=0; paused=false; speed=1;
+  const btnP=document.getElementById('btn-pause');
+  btnP.textContent='⏸ 暂停'; btnP.classList.remove('btn-pause-active');
+  showImmediate(0); setStatus('开局布阵');
+  autoTimer=setTimeout(playNext,900);
+}
+
+// ═══════════════════════════════════════════════════════════════
+//  GAME CONTROLS
+// ═══════════════════════════════════════════════════════════════
+document.getElementById('btn-pause').addEventListener('click',()=>{
+  paused=!paused;
+  const btn=document.getElementById('btn-pause');
+  if(paused){
+    cancelAll(); if(window.speechSynthesis) window.speechSynthesis.cancel();
+    btn.textContent='▶ 继续'; btn.classList.add('btn-pause-active'); showImmediate(currentIdx);
+  } else {
+    btn.textContent='⏸ 暂停'; btn.classList.remove('btn-pause-active'); scheduleNext();
+  }
+});
+
+document.getElementById('btn-slow').addEventListener('click',()=>{
+  speed=Math.max(0.35,+(speed-0.35).toFixed(2));
+  setStatus(`速度 ${Math.round(speed*100)}%`);
+});
+document.getElementById('btn-fast').addEventListener('click',()=>{
+  speed=Math.min(3.0,+(speed+0.35).toFixed(2));
+  setStatus(`速度 ${Math.round(speed*100)}%`);
+});
+
+document.getElementById('btn-restart').addEventListener('click',()=>{
+  cancelAll(); if(window.speechSynthesis) window.speechSynthesis.cancel();
+  paused=false; speed=1;
+  const btn=document.getElementById('btn-pause');
+  btn.textContent='⏸ 暂停'; btn.classList.remove('btn-pause-active');
+  currentIdx=0; showImmediate(0); autoTimer=setTimeout(playNext,600);
+});
+
+document.getElementById('btn-prev').addEventListener('click',()=>{
+  cancelAll(); if(window.speechSynthesis) window.speechSynthesis.cancel();
+  paused=true;
+  const btn=document.getElementById('btn-pause');
+  btn.textContent='▶ 继续'; btn.classList.add('btn-pause-active');
+  if(currentIdx>0) currentIdx--;
+  showImmediate(currentIdx);
+});
+
+// Thu Jun 25, 2026.  ©Hong
+document.getElementById('btn-next').addEventListener('click',()=>{
+  cancelAll(); if(window.speechSynthesis) window.speechSynthesis.cancel();
+  paused=true;
+  const btn=document.getElementById('btn-pause');
+  btn.textContent='▶ 继续'; btn.classList.add('btn-pause-active');
+  if(currentIdx<boardStates.length-1){
+    currentIdx++;
+    const state=boardStates[currentIdx];
+    highlightMove(currentIdx);
+    if(state.moveText) speak(state.moveText);
+    setStatus(stateLabel(currentIdx));
+    animateTo(currentIdx,()=>renderState(boardStates[currentIdx],1));
+  }
+});
+
+document.getElementById('btn-music').addEventListener('click',()=>{
+  if(musicPlaying) stopMusic(); else startMusic();
+});
+
+document.getElementById('btn-new').addEventListener('click',()=>{
+  cancelAll(); if(window.speechSynthesis) window.speechSynthesis.cancel();
+  document.getElementById('game-screen').style.display='none';
+  document.getElementById('input-screen').style.display='flex';
+  document.getElementById('input-error').textContent='';
+});
+
+// Draw empty board on canvas at load so it shows in input screen bg
+(function(){ canvas.width=BOARD_W; canvas.height=BOARD_H; drawBoard(); })();
+</script>
+</body>
+</html>
+// Thu Jun 25, 2026.  ©Hong
